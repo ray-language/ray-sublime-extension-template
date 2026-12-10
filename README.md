@@ -11,10 +11,9 @@ start yours.
 | `server/greeter.ray` | The service: JSON-RPC over stdio with the editor. |
 | `.github/workflows/build.yml` | Builds the service for the six platforms, zips the extension, and on a tag makes a release. |
 | `tools/pack_extension.sh` | How the zips are made: one per platform, the sources left out. |
+| `docs/ray-sublime/` | The editor's reference for extensions, copied here: [`guide.md`](docs/ray-sublime/guide.md) to start, [`manifest.md`](docs/ray-sublime/manifest.md), [`services.md`](docs/ray-sublime/services.md) (the protocol), [`packaging.md`](docs/ray-sublime/packaging.md), [`trust.md`](docs/ray-sublime/trust.md), [`actions.md`](docs/ray-sublime/actions.md), and the manifest's JSON Schema. Left out of the zips; delete it if you like. Where they name a file of the editor's sources (`src/…`, `tests/…`), it is the editor's, not this repository's. |
 
-The protocol, the manifest and the rest are in ray-sublime's
-`docs/extensions/`: `guide.md` to start, `manifest.md`, `services.md`,
-`packaging.md`.
+Licensed under MIT (`LICENSE`): make it yours, under any license.
 
 ## Make it yours
 
@@ -24,7 +23,8 @@ The protocol, the manifest and the rest are in ray-sublime's
    settings and `@mentions` start with it.
 2. Rename `server/greeter.ray` if you like, and the program in
    `service.command` and `service.dev` with it.
-3. Change what the service does. Every message is in `services.md`.
+3. Change what the service does. Every message is in
+   [`docs/ray-sublime/services.md`](docs/ray-sublime/services.md).
 
 ## Try it
 

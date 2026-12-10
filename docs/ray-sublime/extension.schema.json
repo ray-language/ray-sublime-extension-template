@@ -1,0 +1,396 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ray-language.github.io/ray-sublime/extension.schema.json",
+  "title": "ray-sublime extension manifest",
+  "description": "The extension.json at the root of a ray-sublime extension. See docs/extensions/manifest.md. The editor does not read \"$schema\"; it is for editors and validators.",
+  "type": "object",
+  "required": ["id"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "description": "publisher.name: two or more parts joined by dots, each of lower-case letters, digits and dashes, not starting with a dash. Must equal the folder's name.",
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+    },
+    "name": {
+      "type": "string",
+      "description": "The name shown in the Extensions sheet, the Settings page and the Output panel. Defaults to the id."
+    },
+    "version": {
+      "type": "string",
+      "description": "major.minor.patch, optionally with a -prerelease or +build suffix. Anything else is a warning.",
+      "pattern": "^\\s*[0-9]+\\.[0-9]+\\.[0-9]+([-+].*)?\\s*$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "engines": {
+      "type": "object",
+      "description": "The editor versions the extension was written for.",
+      "properties": {
+        "ray-sublime": {
+          "type": "string",
+          "description": "*, an exact version, >=x.y.z, ^x.y.z or ~x.y.z. A development editor (dev) is in every range.",
+          "pattern": "^\\s*(\\*|(>=|\\^|~)?\\s*[0-9]+\\.[0-9]+\\.[0-9]+([-+][^\\s]*)?)\\s*$"
+        }
+      },
+      "additionalProperties": true
+    },
+    "activation": {
+      "type": "array",
+      "description": "The events that wake the service.",
+      "items": {
+        "type": "string",
+        "pattern": "^(onStartup|onLanguage:.+|onCommand:.+|onMention:.+|onFolder:.+|onTool:.+)$"
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "description": "What the extension declares it may use: process, network, network:<host>, files.",
+      "items": {
+        "type": "string",
+        "pattern": "^(process|network|files|network:.+)$"
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "What the service wants to be told about. \"selection\" is accepted but not sent yet.",
+      "items": {
+        "type": "string",
+        "enum": ["open", "save", "close", "change", "selection", "settings"]
+      }
+    },
+    "icon": {
+      "type": "string",
+      "description": "A .png, .jpg, .jpeg or .webp file inside the extension, by relative path.",
+      "pattern": "^(?!/)(?!.*\\.\\.).*\\.(png|jpg|jpeg|webp)$"
+    },
+    "service": {
+      "type": "object",
+      "description": "The extension's own program, spoken to over JSON-RPC 2.0 with Content-Length framing.",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/command"
+        },
+        "dev": {
+          "type": "array",
+          "description": "The command used instead when the extension is loaded from a folder for development.",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "protocol": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "The version of the service protocol the program was written for. A version the editor does not speak keeps the service from starting."
+        }
+      },
+      "additionalProperties": true
+    },
+    "contributes": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/command_entry" }
+        },
+        "menus": {
+          "type": "object",
+          "description": "A place to the ids of the extension's own commands shown there.",
+          "properties": {
+            "tab_context": { "$ref": "#/$defs/command_ids" },
+            "file_context": { "$ref": "#/$defs/command_ids" },
+            "editor_context": { "$ref": "#/$defs/command_ids" }
+          },
+          "additionalProperties": false
+        },
+        "tools": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tool" }
+        },
+        "settings": {
+          "type": "object",
+          "description": "Setting key (starting with the extension's name and a dot) to its schema.",
+          "additionalProperties": { "$ref": "#/$defs/setting" }
+        },
+        "mentions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/mention" }
+        },
+        "lsp": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lsp_entry" }
+        },
+        "mcp": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/mcp_entry" }
+        },
+        "keymaps": {
+          "description": "Accepted but not read: keymap files in the folder are found by themselves."
+        },
+        "syntaxes": {
+          "description": "Accepted but not read: syntax files in the folder are found by themselves."
+        },
+        "themes": {
+          "description": "Accepted but not read: theme files in the folder are found by themselves."
+        },
+        "color_schemes": {
+          "description": "Accepted but not read: color scheme files in the folder are found by themselves."
+        },
+        "snippets": {
+          "description": "Accepted but not read: snippet files in the folder are found by themselves."
+        },
+        "sheets": {
+          "type": "array",
+          "description": "Sheets the editor draws and the service fills (F3a): a table, for files whose name matches.",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "description": "Starts with the extension's name and a dot." },
+              "title": { "type": "string" },
+              "kind": { "enum": ["table", "query", "web"], "default": "table" },
+              "files": { "type": "array", "items": { "type": "string" }, "description": "For a table: file-name patterns it claims (* and ?, case-insensitive)." },
+              "language": { "type": "string", "description": "For a query: its syntax, a scope or an extension one claims (\"sql\")." },
+              "html": { "type": "string", "description": "For a web sheet: its page, a file inside the extension's folder, at most 1 MB." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "panels": {
+          "type": "array",
+          "description": "Panels the editor draws and the service fills (F3a): a tree in the explorer.",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "description": "Starts with the extension's name and a dot." },
+              "title": { "type": "string" },
+              "kind": { "enum": ["tree", "web"], "default": "tree" },
+              "html": { "type": "string", "description": "A web panel's page, inside the extension's folder." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "formatters": {
+          "type": "array",
+          "description": "What formats a file: a program that reads it on stdin and writes it formatted on stdout, or the service (ray/formatDocument).",
+          "items": {
+            "type": "object",
+            "required": ["files"],
+            "properties": {
+              "files": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "command": { "$ref": "#/$defs/command" },
+              "run": { "enum": ["service"] }
+            },
+            "anyOf": [{ "required": ["command"] }, { "required": ["run"] }],
+            "additionalProperties": false
+          }
+        },
+        "completions": {
+          "type": "array",
+          "description": "Rows the service adds to the completion list in the files named (ray/completion).",
+          "items": {
+            "type": "object",
+            "required": ["files"],
+            "properties": { "files": { "type": "array", "items": { "type": "string" }, "minItems": 1 } },
+            "additionalProperties": false
+          }
+        },
+        "hovers": {
+          "type": "array",
+          "description": "A part the service adds to the hover card in the files named (ray/hover).",
+          "items": {
+            "type": "object",
+            "required": ["files"],
+            "properties": { "files": { "type": "array", "items": { "type": "string" }, "minItems": 1 } },
+            "additionalProperties": false
+          }
+        },
+        "status": {
+          "description": "Reserved for a later version; left out with a warning."
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "command": {
+      "description": "A program and its arguments: a string (no arguments), a list, or an object of those by <platform>-<arch>. A bare program is looked up on PATH; a relative path with a slash is inside the extension's folder.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(macos|linux|windows)-(aarch64|x86_64)$"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    "command_ids": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string", "description": "One of the extension's command ids, offered on every file." },
+          {
+            "type": "object",
+            "required": ["command"],
+            "properties": {
+              "command": { "type": "string", "description": "One of the extension's command ids." },
+              "files": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "File-name patterns it is offered on (\"*.sqlite\", \"Makefile\"; * and ?, case-insensitive). Empty or absent: every file."
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "command_entry": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Starts with the extension's name (the part of the id after the publisher) and a dot.",
+          "pattern": "^[^.]+\\..+$"
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "action": {
+          "type": "string",
+          "description": "An editor action from docs/extensions/actions.md. Required unless run is \"service\"."
+        },
+        "arg": {
+          "description": "The action's argument. A string is passed as is; any other value as its JSON text."
+        },
+        "run": {
+          "type": "string",
+          "enum": ["service"],
+          "description": "The command is answered by the extension's service."
+        }
+      },
+      "anyOf": [
+        { "required": ["action"] },
+        { "properties": { "run": { "const": "service" } }, "required": ["run"] }
+      ],
+      "additionalProperties": true
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "input_schema": {
+          "type": "object",
+          "description": "JSON Schema of the arguments. Defaults to an empty object schema."
+        },
+        "read_only": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": true
+    },
+    "setting": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["boolean", "integer", "number", "string"]
+        },
+        "enum": {
+          "type": "array",
+          "description": "With type \"string\": the values the setting may take.",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "default": {
+          "type": ["boolean", "number", "string"],
+          "description": "Must match type (a whole number for integer; one of enum when given)."
+        },
+        "title": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "mention": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Without the @, no spaces, no slashes; not file, selection, git, problems or terminal.",
+          "pattern": "^[^@\\s/][^\\s/]*$",
+          "not": { "enum": ["file", "selection", "git", "problems", "terminal"] }
+        },
+        "note": { "type": "string" },
+        "file": {
+          "type": "string",
+          "description": "A file inside the extension, read when it loads.",
+          "pattern": "^(?!/)(?!.*\\.\\.).+$"
+        },
+        "text": { "type": "string" },
+        "dynamic": {
+          "type": "boolean",
+          "description": "Answered by the service when the question is sent.",
+          "default": false
+        }
+      },
+      "anyOf": [
+        { "required": ["file"] },
+        { "required": ["text"] },
+        { "properties": { "dynamic": { "const": true } }, "required": ["dynamic"] }
+      ],
+      "additionalProperties": true
+    },
+    "lsp_entry": {
+      "type": "object",
+      "required": ["id", "extensions", "command"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "language_id": { "type": "string" },
+        "extensions": {
+          "type": "array",
+          "description": "File extensions, with or without the dot.",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "command": { "$ref": "#/$defs/command" },
+        "markers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "initialization_options": {},
+        "install": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "mcp_entry": {
+      "type": "object",
+      "required": ["id", "command"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "command": { "$ref": "#/$defs/command" },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

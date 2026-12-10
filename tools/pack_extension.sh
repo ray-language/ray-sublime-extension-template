@@ -12,8 +12,9 @@
 # bin/, an .install.json the editor wrote, .DS_Store, and — for an extension
 # that is a repository of its own (templates/extension) — what is the
 # repository's rather than the extension's: everything whose name starts
-# with a dot (.git, .github, .gitignore), this script under tools/, and the
-# out dir when it is inside the folder.
+# with a dot (.git, .github, .gitignore), this script under tools/, the
+# editor's docs the template carries (docs/ray-sublime/), and the out dir
+# when it is inside the folder.
 #
 # The binaries come out executable whatever modes they arrived with: CI
 # artifacts lose them on the way.
@@ -44,7 +45,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/common"
 (cd "$ext" && find . -type f \
     ! -path './server/*' ! -path './bin/*' \
-    ! -path './.*' ! -path './tools/pack_extension.sh' \
+    ! -path './.*' ! -path './tools/pack_extension.sh' ! -path './docs/ray-sublime/*' \
     ! -path "$inside/*" \
     ! -name .install.json ! -name .DS_Store -print) |
 while IFS= read -r f; do
