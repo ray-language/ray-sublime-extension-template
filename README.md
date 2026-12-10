@@ -29,7 +29,12 @@ Licensed under MIT (`LICENSE`): make it yours, under any license.
 ## Try it
 
 Install raylang (`ray`), then in ray-sublime run *Extensions: Load from
-Folder…* and choose this folder. A folder loaded that way runs its service
+Folder…* and choose this folder.
+
+`ray-sublime --check-extension .` (the command ray-sublime > Install Command
+Line Tool… puts on your PATH) says what the editor will say about it — every
+error and warning, what it contributes, and which platforms its service is
+built for — without opening a window. A folder loaded that way runs its service
 from its sources (`service.dev`: `ray run server/greeter.ray`), and
 *Extensions: Reload* picks up a change. The Output panel, under
 "extensions", shows what the service writes to stderr.
