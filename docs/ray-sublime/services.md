@@ -280,7 +280,7 @@ Reply shapes the editor understands (`session.ray`, `tool_answer`):
 
 ### `ray/formatDocument` (request, 5 s)
 
-Sent when the reader formats a file that one of the extension's `formatters` with `"run": "service"` formats (*Format Document*, or a save with `lsp_format_on_save`). The service is woken first with `onFormat`.
+Sent when the reader formats a file that one of the extension's `formatters` with `"run": "service"` formats (*Format Document*, or a save with `lsp_format_on_save`). The service is woken with `onFormat` when it is not running (and told `ray/activate` then); a running one is not told again on every format.
 
 | Param | Type | Meaning |
 |---|---|---|
@@ -416,7 +416,7 @@ A web sheet (`"kind": "web"`, [manifest.md](manifest.md#sheets)) is the extensio
 
 The page says it is up by posting first (`{type: "ready"}` in the example) and the service answers with what it is to show; the editor adds nothing of its own to the messages. The frame lives in a layer over the sheet, so switching tabs or redrawing the window does not load it again; it goes when the sheet closes.
 
-A **web panel** (`"kind": "web"` in `panels`, [manifest.md](manifest.md#panels)) is the same page in the same frame, over the panel's section of the explorer. Its messages name the panel instead of a sheet: `ray/viewMessage {panel, message}` (the service woken with `onPanel:<id>`), and `ray/postMessage {panel, message}` from the service — only to its own panels. It is there for as long as the extension is, so it is the place for something to keep in view (a board, a build's state); a web sheet is for something opened.
+A **web panel** (`"kind": "web"` in `panels`, [manifest.md](manifest.md#panels)) is the same page in the same frame, over the panel's section of the explorer. Its messages name the panel instead of a sheet: `ray/viewMessage {panel, message}` (the service woken with `onPanel:<id>` when it is not running; a running one is not told `ray/activate` on every message), and `ray/postMessage {panel, message}` from the service — only to its own panels. It is there for as long as the extension is, so it is the place for something to keep in view (a board, a build's state); a web sheet is for something opened.
 
 ### `ray/showDetail` (request or notification)
 

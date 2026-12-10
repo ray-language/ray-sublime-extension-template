@@ -70,7 +70,7 @@ A zip entry whose Unix mode has any execute bit is written as `0755`; one withou
 
 ### Building the examples
 
-`make example-extension` builds every `examples/extensions/*/server/*.ray` for the machine it runs on and nothing else:
+`make example-extension` builds every `server/*.ray` under `examples/extensions/` and `extensions/` for the machine it runs on and nothing else:
 
 ```sh
 key="$(uname -s | tr A-Z a-z | sed 's/darwin/macos/')-$(uname -m | sed 's/arm64/aarch64/')"
@@ -79,7 +79,7 @@ key="$(uname -s | tr A-Z a-z | sed 's/darwin/macos/')-$(uname -m | sed 's/arm64/
 mv "$ext/server/$name" "$ext/bin/$key/$(echo $name | tr _ -)"
 ```
 
-So `server/hello_ls.ray` becomes `bin/macos-aarch64/hello-ls` (underscores to dashes) on an Apple-silicon Mac. `examples/extensions/*/bin/` is git-ignored; a binary for another platform is built on that platform. There is no cross-compilation target in the Makefile.
+So `server/hello_ls.ray` becomes `bin/macos-aarch64/hello-ls` (underscores to dashes) on an Apple-silicon Mac. `bin/` is git-ignored in both; a binary for another platform is built on that platform. There is no cross-compilation target in the Makefile.
 
 ### An extension in a repository of its own
 
