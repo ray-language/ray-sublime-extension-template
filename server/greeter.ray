@@ -58,7 +58,11 @@ fn main() -> int {
                         reply(id, "null");
                         if (json.get_string(params, "command").unwrap_or("") == "greeter.hello") {
                             asking.insert(next_id, "name");
-                            ask(next_id, "ray/input", "{\"title\": \"Greeter\", \"prompt\": \"Who is it for?\"}");
+                            ask(
+                                next_id,
+                                "ray/input",
+                                "{\"title\": \"Greeter\", \"prompt\": \"Who is it for?\"}"
+                            );
                             next_id = next_id + 1;
                         }
                     } else if (method == "shutdown") {
@@ -109,7 +113,9 @@ fn take_message(buf: bytes) -> (Option<string>, bytes) {
     var length = -1;
     for line in head.split("\r\n") {
         if (line.to_lower().starts_with("content-length:")) {
-            length = parse_int(line.substring("content-length:".len(), line.len()).trim()).unwrap_or(-1);
+            length = parse_int(line.substring("content-length:".len(), line.len()).trim()).unwrap_or(
+                -1
+            );
         }
     }
     let start = end + 4;
@@ -132,9 +138,13 @@ fn reply(id: json.Json, result: string) -> unit {
 }
 
 fn ask(id: int, method: string, params: string) -> unit {
-    say("{\"jsonrpc\": \"2.0\", \"id\": ${id}, \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}");
+    say(
+        "{\"jsonrpc\": \"2.0\", \"id\": ${id}, \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}"
+    );
 }
 
 fn tell(method: string, params: string) -> unit {
-    say("{\"jsonrpc\": \"2.0\", \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}");
+    say(
+        "{\"jsonrpc\": \"2.0\", \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}"
+    );
 }
