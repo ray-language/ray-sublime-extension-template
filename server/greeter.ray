@@ -1,0 +1,140 @@
+// The extension's service: a program the editor starts the first time one of
+// its activation events happens, and talks to over stdin/stdout — JSON-RPC
+// 2.0 with the language servers' Content-Length framing. The protocol is in
+// ray-sublime's docs/extensions/services.md.
+//
+// This one does one thing: on the command greeter.hello it asks the reader
+// for a name (ray/input) and greets it in the status bar (ray/setStatus),
+// where a click runs the command again. Change it into yours.
+//
+//     ray run server/greeter.ray            what the editor runs for a
+//                                           folder loaded for development
+//     ray build --native server/greeter.ray what CI builds, per platform
+
+import std/io;
+import std/json;
+
+fn main() -> int {
+    let nothing: [int] = [];
+    var buf = bytes_of(nothing);
+    // The ids this service asks the editor under, and what each was for.
+    var next_id = 1;
+    var asking: Map<int, string> = Map.new();
+    var running = true;
+    while (running) {
+        match (io.read(65536)) {
+            Option.Some(chunk) => {
+                buf = buf + chunk;
+            },
+            Option.None => {
+                running = false;
+            },
+        }
+        var parsing = true;
+        while (parsing) {
+            let taken = take_message(buf);
+            buf = taken.1;
+            match (taken.0) {
+                Option.Some(body) => {
+                    let msg = json.parse(body).unwrap_or(json.Json.JNull);
+                    let method = json.get_string(msg, "method").unwrap_or("");
+                    if (method == "exit") {
+                        return 0;
+                    }
+                    let id = json.member(msg, "id").unwrap_or(json.Json.JNull);
+                    let params = json.member(msg, "params").unwrap_or(json.Json.JNull);
+                    if (method == "") {
+                        // The editor's answer to something this asked.
+                        let asked = json.get_int(msg, "id").unwrap_or(-1);
+                        if (get(asking, asked).unwrap_or("") == "name") {
+                            let _gone = asking.remove(asked);
+                            greet(json.member(msg, "result").unwrap_or(json.Json.JNull));
+                        }
+                    } else if (method == "initialize") {
+                        reply(id, "{\"capabilities\": {}}");
+                    } else if (method == "ray/runCommand") {
+                        // Answered at once: a command has five seconds, and
+                        // the question waits on the reader.
+                        reply(id, "null");
+                        if (json.get_string(params, "command").unwrap_or("") == "greeter.hello") {
+                            asking.insert(next_id, "name");
+                            ask(next_id, "ray/input", "{\"title\": \"Greeter\", \"prompt\": \"Who is it for?\"}");
+                            next_id = next_id + 1;
+                        }
+                    } else if (method == "shutdown") {
+                        reply(id, "null");
+                    } else if (!json.is_null(id)) {
+                        say(
+                            "{\"jsonrpc\": \"2.0\", \"id\": ${json.stringify(id)}, \"error\": {\"code\": -32601, \"message\": \"not supported: ${method}\"}}"
+                        );
+                    }
+                },
+                Option.None => {
+                    parsing = false;
+                },
+            }
+        }
+    }
+    0
+}
+
+// The reader's answer: a name, or null when they dismissed the question.
+fn greet(answer: json.Json) -> unit {
+    let name = json.as_string(answer).unwrap_or("").trim();
+    if (name == "") {
+        return;
+    }
+    tell(
+        "ray/setStatus",
+        json.obj()
+            .field("text", "Hello, ${name}")
+            .field("tooltip", "Click to greet someone else")
+            .field("command", "greeter.hello")
+            .render()
+    );
+}
+
+// --- the wire ---
+
+// One framed message off the front of what was read, and what is left.
+fn take_message(buf: bytes) -> (Option<string>, bytes) {
+    let none: Option<string> = Option.None;
+    let end = match (buf.index_of(bytes_of([13, 10, 13, 10]))) {
+        Option.Some(v) => v,
+        Option.None => {
+            return (none, buf);
+        },
+    };
+    let head = from_utf8(buf.sub_bytes(0, end)).unwrap_or("");
+    var length = -1;
+    for line in head.split("\r\n") {
+        if (line.to_lower().starts_with("content-length:")) {
+            length = parse_int(line.substring("content-length:".len(), line.len()).trim()).unwrap_or(-1);
+        }
+    }
+    let start = end + 4;
+    if (length < 0 || buf.len() < start + length) {
+        return (none, buf);
+    }
+    let body = from_utf8(buf.sub_bytes(start, start + length)).unwrap_or("");
+    (Option.Some(body), buf.sub_bytes(start + length, buf.len()))
+}
+
+fn say(message: string) -> unit {
+    let body = message.to_bytes();
+    let _h = io.write("Content-Length: ${body.len()}\r\n\r\n");
+    let _b = io.write_bytes(body);
+    let _f = io.flush();
+}
+
+fn reply(id: json.Json, result: string) -> unit {
+    say("{\"jsonrpc\": \"2.0\", \"id\": ${json.stringify(id)}, \"result\": ${result}}");
+}
+
+fn ask(id: int, method: string, params: string) -> unit {
+    say("{\"jsonrpc\": \"2.0\", \"id\": ${id}, \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}");
+}
+
+fn tell(method: string, params: string) -> unit {
+    say("{\"jsonrpc\": \"2.0\", \"method\": ${json.stringify(json.Json.JStr(method))}, \"params\": ${params}}");
+}

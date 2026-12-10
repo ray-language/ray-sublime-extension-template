@@ -1,0 +1,27 @@
+{
+    "id": "yourname.greeter",
+    "name": "Greeter",
+    "version": "0.1.0",
+    "description": "A starting point: one command, run by a service in raylang, that asks a name and greets it in the status bar.",
+    "publisher": "yourname",
+    "engines": { "ray-sublime": "^0.1.0" },
+    "activation": ["onCommand:greeter.hello"],
+    "permissions": ["process"],
+    "service": {
+        "protocol": 1,
+        "command": {
+            "macos-aarch64": ["bin/macos-aarch64/greeter"],
+            "macos-x86_64": ["bin/macos-x86_64/greeter"],
+            "linux-x86_64": ["bin/linux-x86_64/greeter"],
+            "linux-aarch64": ["bin/linux-aarch64/greeter"],
+            "windows-x86_64": ["bin/windows-x86_64/greeter.exe"],
+            "windows-aarch64": ["bin/windows-aarch64/greeter.exe"]
+        },
+        "dev": ["ray", "run", "server/greeter.ray"]
+    },
+    "contributes": {
+        "commands": [
+            { "id": "greeter.hello", "title": "Greeter: Say Hello", "run": "service" }
+        ]
+    }
+}
