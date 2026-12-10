@@ -69,7 +69,13 @@ jobs:
           gh release download $RAY_TAG --repo ray-language/raylang --pattern "${{ matrix.ray }}" --dir "$dir"
           cd "$dir"
           case "${{ matrix.ray }}" in
-            *.zip) unzip -q "${{ matrix.ray }}" ;;
+            *.zip)
+              # Windows runners no longer have unzip: PowerShell there.
+              if command -v unzip >/dev/null 2>&1; then
+                unzip -q "${{ matrix.ray }}"
+              else
+                powershell -NoProfile -Command "Expand-Archive -Force -Path '${{ matrix.ray }}' -DestinationPath ."
+              fi ;;
             *) tar xzf "${{ matrix.ray }}" ;;
           esac
           echo "$dir" >> "$GITHUB_PATH"
@@ -103,8 +109,9 @@ jobs:
       # Every program extension.json names for this platform has to be there.
       - name: Check the manifest's commands
         run: |
-          grep -o "\"${{ matrix.key }}\": *\[ *\"[^\"]*\"" extension.json |
-            sed 's/.*\[ *"\(.*\)"/\1/' | sort -u |
+          # A list or a string, as a service's command may be written.
+          { grep -oE "\"${{ matrix.key }}\": *\[? *\"[^\"]*\"" extension.json || true; } |
+            sed -E 's/.*"([^"]*)"$/\1/' | sort -u |
           while IFS= read -r cmd; do
             test -f "$cmd" || { echo "extension.json names $cmd, which was not built"; exit 1; }
             echo "built: $cmd"
@@ -167,7 +174,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(sed -n 's/^    "version": "\(.*\)",*$/\1/p' extension.json | head -1)"
+          version="$(sh tools/pack_extension.sh --field version .)"
           test "${GITHUB_REF_NAME}" = "v${version}" ||
             { echo "the tag is ${GITHUB_REF_NAME}, and extension.json says ${version}"; exit 1; }
           files=(dist/*.zip)
